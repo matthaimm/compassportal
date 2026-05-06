@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compass Bio Labs — Provider Portal</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+
+#toast {
+  position: fixed; bottom: 28px; right: 28px;
+  padding: 13px 20px; background: #1a1a1a;
+  border-left: 3px solid #d4ede8; border-radius: 8px;
+  font-size: 14px; color: #fff; z-index: 9999;
+  opacity: 0; transform: translateY(10px);
+  transition: all 0.25s; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+
+/* ════ LOGIN ════ */
+#login {
+  width: 100vw; height: 100vh;
+  display: grid; grid-template-columns: 1fr 1fr;
+}
+
+.ll {
+  background: #0a0c0f;
+  display: flex; align-items: center; justify-content: center;
+  padding: 60px; position: relative; overflow: hidden;
+}
+.ll::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 48px 48px; pointer-events: none;
+}
+.ll::after {
+  content: ''; position: absolute; top: 25%; left: 15%;
+  width: 500px; height: 400px;
+  background: radial-gradient(ellipse, rgba(212,237,232,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+.lf { position: relative; z-index: 1; width: 100%; max-width: 380px; }
+.llogo { display: flex; align-items: center; gap: 10px; margin-bottom: 48px; }
+.lhex { width: 32px; height: 32px; background: #d4ede8; clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%); flex-shrink: 0; }
+.lname { font-size: 16px; font-weight: 700; color: #fff; }
+.ltitle { font-size: 30px; font-weight: 800; color: #fff; margin-bottom: 8px; letter-spacing: -0.02em; }
+.lsub { font-size: 14px; color: #8b9099; line-height: 1.6; margin-bottom: 36px; }
+.lfield { margin-bottom: 14px; }
+.lfield label { display: block; font-size: 11px; font-weight: 700; color: #8b9099; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 7px; }
+.lfield input { width: 100%; padding: 12px 14px; background: #0e1117; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #fff; font-family: inherit; font-size: 14px; outline: none; transition: border-color 0.2s; }
+.lfield input:focus { border-color: #d4ede8; }
+.lforgot { text-align: right; font-size: 13px; color: #d4ede8; cursor: pointer; margin-bottom: 20px; }
+.lbtn { width: 100%; padding: 13px; background: #d4ede8; color: #0a0c0f; border: none; border-radius: 8px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 20px; transition: background 0.2s; }
+.lbtn:hover { background: #c8d8d6; }
+.lor { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #555; margin-bottom: 16px; }
+.lor::before, .lor::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.08); }
+.lapply { width: 100%; padding: 12px; background: transparent; color: #b4bac4; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; font-family: inherit; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+.lapply:hover { border-color: #d4ede8; color: #d4ede8; }
+
+.lr {
+  background: #05070a; border-left: 1px solid rgba(255,255,255,0.07);
+  display: flex; align-items: center; padding: 60px; overflow-y: auto;
+}
+.lri { max-width: 460px; }
+.rbadge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border: 1px solid rgba(212,237,232,0.3); border-radius: 100px; font-size: 11px; color: #d4ede8; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; margin-bottom: 28px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #d4ede8; flex-shrink: 0; animation: p 2s infinite; }
+@keyframes p { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+.rtitle { font-size: 28px; font-weight: 800; color: #fff; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 14px; }
+.rsub { font-size: 14px; color: #8b9099; line-height: 1.7; margin-bottom: 28px; }
+.feats { display: flex; flex-direction: column; gap: 12px; }
+.feat { display: flex; align-items: flex-start; gap: 14px; padding: 15px 18px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; }
+.ficon { width: 34px; height: 34px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; display: grid; place-items: center; color: #d4ede8; }
+.ftitle { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 3px; }
+.fsub { font-size: 12px; color: #8b9099; line-height: 1.5; }
+
+/* ════ PORTAL ════ */
+#portal { display: none; width: 100%; min-height: 100vh; background: #f0f2f5; }
+
+.pnav { width: 100%; height: 64px; background: #fff; border-bottom: 1px solid #e2e5ea; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; position: sticky; top: 0; z-index: 100; }
+.lzone { cursor: pointer; display: flex; align-items: center; }
+.lph { width: 150px; height: 38px; border: 2px dashed #c8d8d6; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 7px; background: #f9fdfb; transition: border-color 0.2s; }
+.lzone:hover .lph { border-color: #d4ede8; }
+.lph span { font-size: 11px; font-weight: 700; color: #c8d8d6; letter-spacing: 0.06em; text-transform: uppercase; }
+#ulogo { display: none; height: 36px; max-width: 160px; object-fit: contain; }
+.pnr { display: flex; align-items: center; gap: 24px; }
+.sbtn { font-size: 12px; font-weight: 700; color: #0a0c0f; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; background: none; border: none; font-family: inherit; transition: color 0.2s; }
+.sbtn:hover { color: #6b7280; }
+.cicon { width: 36px; height: 36px; border-radius: 50%; background: #f5faf9; border: 1px solid #d4ede8; display: grid; place-items: center; cursor: pointer; position: relative; color: #0a0c0f; }
+.cbadge { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; background: #d4ede8; font-size: 10px; font-weight: 800; color: #0a0c0f; display: grid; place-items: center; }
+
+.sv { display: none; max-width: 1160px; margin: 0 auto; padding: 44px 32px; }
+.sv.on { display: block; }
+
+/* dashboard */
+.dh { display: grid; grid-template-columns: 1fr 400px; gap: 28px; margin-bottom: 24px; align-items: start; }
+.wlb { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid #d4ede8; border-radius: 100px; background: #f4faf8; font-size: 11px; font-weight: 700; color: #0a0c0f; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 14px; }
+.dtitle { font-size: 40px; font-weight: 800; color: #0a0c0f; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 10px; }
+.dsub { font-size: 15px; color: #6b7280; line-height: 1.6; }
+
+.acard { background: #fff; border: 2px solid #0a0c0f; border-radius: 14px; overflow: hidden; }
+.ahead { padding: 14px 22px; border-bottom: 1px solid #f3f4f6; }
+.excl { display: inline-block; padding: 3px 10px; background: #d4ede8; border-radius: 100px; font-size: 10px; font-weight: 800; color: #0a0c0f; letter-spacing: 0.07em; text-transform: uppercase; }
+.albl { font-size: 11px; color: #9ca3af; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 600; padding: 14px 22px 2px; }
+.atitle { font-size: 20px; font-weight: 800; color: #0a0c0f; padding: 0 22px 4px; }
+.asub { font-size: 13px; color: #6b7280; padding: 0 22px 12px; line-height: 1.5; }
+.arow { display: flex; align-items: center; justify-content: space-between; padding: 13px 22px; border-top: 1px solid #f3f4f6; cursor: pointer; transition: background 0.15s; }
+.arow:hover { background: #fafafa; }
+.aname { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #374151; font-weight: 500; }
+.afico { width: 26px; height: 26px; background: #f0f2f5; border-radius: 5px; display: grid; place-items: center; color: #6b7280; }
+
+.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 20px; }
+.sc { background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 20px 22px; display: flex; align-items: flex-start; justify-content: space-between; }
+.slbl { font-size: 11px; font-weight: 700; color: #9ca3af; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 8px; }
+.sval { font-size: 30px; font-weight: 800; color: #0a0c0f; letter-spacing: -0.02em; line-height: 1; }
+.sval em { font-style: normal; font-size: 22px; color: #9ca3af; }
+.snote { font-size: 12px; color: #9ca3af; margin-top: 5px; }
+.sico { width: 34px; height: 34px; border: 1px solid #e2e5ea; border-radius: 8px; display: grid; place-items: center; color: #0a0c0f; flex-shrink: 0; }
+
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.ac { background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 26px; }
+.qpill { display: inline-block; padding: 4px 11px; background: #0a0c0f; border-radius: 100px; font-size: 10px; font-weight: 800; color: #fff; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px; }
+.aclbl { font-size: 11px; color: #9ca3af; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 600; margin-bottom: 5px; }
+.actitle { font-size: 20px; font-weight: 800; color: #0a0c0f; margin-bottom: 8px; }
+.acbody { font-size: 14px; color: #6b7280; line-height: 1.6; margin-bottom: 18px; }
+.lbox { background: #f9fafb; border-radius: 8px; padding: 13px 15px; margin-bottom: 18px; }
+.ltag { display: inline-block; background: #0a0c0f; color: #d4ede8; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 7px; }
+.lprods { font-size: 13px; font-weight: 600; color: #0a0c0f; margin-bottom: 3px; }
+.lmeta { font-size: 12px; color: #9ca3af; }
+.rbtn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: #0a0c0f; color: #fff; border: none; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+.rbtn:hover { background: #2a2a2a; }
+.hico { width: 44px; height: 44px; background: #f5faf9; border: 1px solid #d4ede8; border-radius: 10px; display: grid; place-items: center; color: #0a0c0f; margin-bottom: 14px; }
+.tcta { font-size: 13px; font-weight: 700; color: #0a0c0f; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: gap 0.2s; }
+.tcta:hover { gap: 10px; }
+
+.bot { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+.bc { background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 24px; }
+.bico { width: 42px; height: 42px; background: #f5faf9; border: 1px solid #d4ede8; border-radius: 10px; display: grid; place-items: center; color: #0a0c0f; margin-bottom: 14px; }
+.blbl { font-size: 11px; color: #9ca3af; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 600; margin-bottom: 5px; }
+.btitle { font-size: 18px; font-weight: 800; color: #0a0c0f; margin-bottom: 7px; }
+.bbody { font-size: 13px; color: #6b7280; line-height: 1.6; margin-bottom: 18px; }
+
+/* shop */
+.shdr { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+.back { font-size: 12px; color: #9ca3af; cursor: pointer; margin-bottom: 7px; }
+.back:hover { color: #0a0c0f; }
+.shtitle { font-size: 30px; font-weight: 800; color: #0a0c0f; letter-spacing: -0.02em; }
+.srch { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; padding: 10px 14px; min-width: 220px; }
+.srch input { border: none; outline: none; font-family: inherit; font-size: 14px; color: #374151; background: transparent; flex: 1; }
+.srch input::placeholder { color: #9ca3af; }
+.shlayout { display: grid; grid-template-columns: 210px 1fr; gap: 24px; align-items: start; }
+.sidebar { background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 22px; position: sticky; top: 80px; }
+.ftitle { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #0a0c0f; margin-bottom: 12px; }
+.fmin { cursor: pointer; }
+.fopts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.fopt { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; cursor: pointer; }
+.fopt input { accent-color: #0a0c0f; }
+.fdiv { height: 1px; background: #f3f4f6; margin: 16px 0; }
+.plbl { font-size: 13px; font-weight: 700; color: #0a0c0f; margin-bottom: 10px; }
+.prow { display: flex; gap: 8px; margin-bottom: 10px; }
+.pinp { flex: 1; padding: 7px 10px; border: 1px solid #e2e5ea; border-radius: 6px; font-size: 13px; color: #374151; text-align: center; outline: none; font-family: inherit; }
+input[type=range] { width: 100%; accent-color: #0a0c0f; margin-bottom: 16px; }
+.cf { display: flex; justify-content: space-between; font-size: 13px; color: #374151; cursor: pointer; padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+.phdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.ssel { padding: 8px 12px; border: 1px solid #e2e5ea; border-radius: 6px; font-family: inherit; font-size: 13px; color: #374151; background: #fff; outline: none; cursor: pointer; }
+.pgrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+.pc { background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; overflow: hidden; transition: box-shadow 0.2s,transform 0.2s; }
+.pc:hover { box-shadow: 0 6px 20px rgba(0,0,0,.08); transform: translateY(-2px); }
+.pimg { width: 100%; height: 155px; background: linear-gradient(135deg,#f5faf9,#eaf4f2); display: flex; align-items: center; justify-content: center; position: relative; }
+.chip { position: absolute; top: 9px; left: 9px; padding: 3px 9px; border-radius: 100px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; }
+.cn { background:#d4ede8; color:#0a0c0f; }
+.cl { background:#fef9c3; color:#92400e; }
+.cs { background:#f0fdf4; color:#15803d; }
+.cv { background:#f5faf9; color:#0a0c0f; border:1px solid #c8d8d6; }
+.cu { background:#fee2e2; color:#dc2626; }
+.pb { padding: 14px; }
+.pn { font-size: 15px; font-weight: 800; color: #0a0c0f; margin-bottom: 6px; }
+.ppr { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pp { font-size: 17px; font-weight: 800; color: #0a0c0f; }
+.ps { padding: 2px 7px; background: #d4ede8; border-radius: 4px; font-size: 11px; font-weight: 700; color: #0a0c0f; }
+.wl { font-size: 11px; color: #9ca3af; text-transform: uppercase; font-weight: 600; margin-bottom: 3px; letter-spacing: 0.04em; }
+.ws { width: 100%; padding: 7px 10px; border: 1px solid #e2e5ea; border-radius: 6px; font-family: inherit; font-size: 13px; color: #374151; background: #fff; outline: none; margin-bottom: 8px; }
+.qr { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.ql { font-size: 12px; color: #9ca3af; flex: 1; }
+.qc { display: flex; align-items: center; border: 1px solid #e2e5ea; border-radius: 6px; overflow: hidden; }
+.qb { width: 28px; height: 28px; background: #f9fafb; border: none; cursor: pointer; font-size: 14px; color: #374151; display: grid; place-items: center; }
+.qb:hover { background: #f0f2f5; }
+.qi { width: 34px; text-align: center; font-size: 13px; font-weight: 600; color: #0a0c0f; border: none; outline: none; background: transparent; font-family: inherit; }
+.bca { width: 100%; padding: 9px; background: #0a0c0f; color: #fff; border: none; border-radius: 7px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 6px; transition: background 0.2s; text-transform: uppercase; letter-spacing: 0.03em; }
+.bca:hover { background: #2a2a2a; }
+.bca:disabled { background: #d1d5db; cursor: not-allowed; }
+.blm { width: 100%; padding: 8px; background: transparent; color: #374151; border: 1px solid #e2e5ea; border-radius: 7px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; text-transform: uppercase; letter-spacing: 0.04em; transition: all 0.2s; }
+.blm:hover { border-color: #0a0c0f; color: #0a0c0f; }
+.pgs { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 32px; }
+.pg { width: 34px; height: 34px; border: 1px solid #e2e5ea; border-radius: 7px; background: #fff; cursor: pointer; font-size: 13px; color: #374151; display: grid; place-items: center; font-family: inherit; transition: all 0.2s; }
+.pg:hover, .pg.on { background: #0a0c0f; color: #fff; border-color: #0a0c0f; }
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="ll">
+    <div class="lf">
+      <div class="llogo"><div class="lhex"></div><span class="lname">Compass Bio Labs</span></div>
+      <div class="ltitle">Provider Login</div>
+      <p class="lsub">Access your account to place orders, view COAs, and manage your peptide program.</p>
+      <form onsubmit="go(event)">
+        <div class="lfield"><label>Email Address</label><input type="text" placeholder="jane@clinic.com"></div>
+        <div class="lfield"><label>Password</label><input type="password" placeholder="••••••••••"></div>
+        <div class="lforgot">Forgot password?</div>
+        <button type="button" class="lbtn" onclick="go(event)">Sign In to Portal</button>
+      </form>
+      <div class="lor">Don't have an account?</div>
+      <button class="lapply" onclick="t('Contact us to apply for provider access.')">Apply for Provider Access</button>
+    </div>
+  </div>
+  <div class="lr">
+    <div class="lri">
+      <div class="rbadge"><span class="dot"></span>Provider Portal · Secure Access</div>
+      <div class="rtitle">Everything your practice needs, in one place.</div>
+      <p class="rsub">Your Compass Bio Labs provider account gives you direct access to the full Path Peptides catalog, order history, COA documents, and white-label brand assets.</p>
+      <div class="feats">
+        <div class="feat"><div class="ficon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg></div><div><div class="ftitle">Order Management</div><div class="fsub">Place, track, and reorder with one click. Full order history and invoice downloads.</div></div></div>
+        <div class="feat"><div class="ficon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><path d="M9 12h6M9 16h4"/></svg></div><div><div class="ftitle">COA Access</div><div class="fsub">Pull batch-level Certificates of Analysis for every product in your account.</div></div></div>
+        <div class="feat"><div class="ficon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div><div><div class="ftitle">White Label Assets</div><div class="fsub">Download brand files, label kits, and design guidelines at any time.</div></div></div>
+        <div class="feat"><div class="ficon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div><div><div class="ftitle">Shop All Products</div><div class="fsub">Provider-only pricing on 80+ peptides. Browse the full catalog.</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PORTAL -->
+<div id="portal">
+  <div class="pnav">
+    <div class="lzone" onclick="document.getElementById('lf').click()">
+      <div class="lph" id="lph"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#c8d8d6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Your Logo</span></div>
+      <img id="ulogo" src="" alt="logo">
+    </div>
+    <input type="file" id="lf" accept="image/*" style="display:none" onchange="ul(event)">
+    <div class="pnr">
+      <button class="sbtn" onclick="show('shop')">Shop All Products</button>
+      <div class="cicon" onclick="t('Cart coming soon.')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><div class="cbadge">9</div></div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="sv on" id="sdash">
+    <div class="dh">
+      <div>
+        <div class="wlb">White Label Client Portal</div>
+        <div class="dtitle">Welcome back,<br>BioLane Peptides.</div>
+        <p class="dsub">Manage your account, reorder products, and get support — all in one place.</p>
+      </div>
+      <div class="acard">
+        <div class="ahead"><span class="excl">White Label Exclusive</span></div>
+        <div class="albl">Assets</div>
+        <div class="atitle">Brand Assets</div>
+        <p class="asub">Download your logo and label files at your convenience.</p>
+        <div class="arow" onclick="t('Downloading BioLane_Label_Kit_v3.zip')"><div class="aname"><div class="afico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div>BioLane_Label_Kit_v3.zip</div><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></div>
+        <div class="arow" onclick="t('Downloading NewLogos_HiRes.zip')"><div class="aname"><div class="afico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>NewLogos_HiRes.zip</div><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></div>
+        <div class="arow" onclick="t('Downloading Brand_Guidelines_2025.pdf')"><div class="aname"><div class="afico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/></svg></div>Brand_Guidelines_2025.pdf</div><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="sc"><div><div class="slbl">Path Partner For</div><div class="sval">1<em>yr</em> 3<em>mo</em></div><div class="snote">Member since Dec 2023</div></div><div class="sico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 7 22 17 12 22 2 17 2 7"/></svg></div></div>
+      <div class="sc"><div><div class="slbl">Orders Placed</div><div class="sval">14</div><div class="snote">Avg. 1 order / mo</div></div><div class="sico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div></div>
+      <div class="sc"><div><div class="slbl">Units Purchased</div><div class="sval">456</div><div class="snote">Across all products</div></div><div class="sico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 7 22 17 12 22 2 17 2 7"/></svg></div></div>
+      <div class="sc"><div><div class="slbl">Your Total Saved</div><div class="sval">$1,840</div><div class="snote">vs. retail pricing</div></div><div class="sico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div>
+    </div>
+
+    <div class="acts">
+      <div class="ac">
+        <div class="qpill">Quick Action</div>
+        <div class="aclbl">Reorder</div>
+        <div class="actitle">Reorder your last shipment</div>
+        <p class="acbody">Pick up exactly where you left off. Reorder your previous purchase with one click — same products, same quantities.</p>
+        <div class="lbox"><div class="ltag">Last Order</div><div class="lprods">BPC-157 10mg · GHK-CU 50mg · TB-500 10mg</div><div class="lmeta">Order #PP-4821 · Placed Mar 3, 2025</div></div>
+        <button class="rbtn" onclick="t('Reorder added to cart.')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>Reorder Now</button>
+      </div>
+      <div class="ac">
+        <div class="hico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <div class="aclbl">History</div>
+        <div class="actitle">Past Orders</div>
+        <p class="acbody">View all previous orders, track shipments, and download invoices.</p>
+        <span class="tcta" onclick="t('Order history coming soon.')">View Orders →</span>
+      </div>
+    </div>
+
+    <div class="bot">
+      <div class="bc"><div class="bico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><div class="blbl">Shipping</div><div class="btitle">Addresses</div><p class="bbody">Manage saved shipping and billing addresses for faster checkout.</p><span class="tcta" onclick="t('Coming soon.')">Manage →</span></div>
+      <div class="bc"><div class="bico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><div class="blbl">Billing</div><div class="btitle">Payment Methods</div><p class="bbody">Add or update saved payment methods for your account.</p><span class="tcta" onclick="t('Coming soon.')">Manage →</span></div>
+      <div class="bc"><div class="bico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="blbl">Help</div><div class="btitle">Support</div><p class="bbody">Get in touch for product questions, order issues, or anything else.</p><span class="tcta" onclick="t('Coming soon.')">Contact Us →</span></div>
+    </div>
+  </div>
+
+  <!-- Shop -->
+  <div class="sv" id="sshop">
+    <div class="shdr">
+      <div><div class="back" onclick="show('dash')">← Back to Dashboard</div><div class="shtitle">Shop Premium Research Peptides</div></div>
+      <div class="srch"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search by product"></div>
+    </div>
+    <div class="shlayout">
+      <div class="sidebar">
+        <div class="ftitle">Filter by Category <span class="fmin">−</span></div>
+        <div class="fopts">
+          <label class="fopt"><input type="radio" name="cat" checked> All</label>
+          <label class="fopt"><input type="radio" name="cat"> Weight Management</label>
+          <label class="fopt"><input type="radio" name="cat"> Digestive Health</label>
+          <label class="fopt"><input type="radio" name="cat"> Cognitive Health</label>
+          <label class="fopt"><input type="radio" name="cat"> Anti-Aging</label>
+          <label class="fopt"><input type="radio" name="cat"> Hormone Optimization</label>
+          <label class="fopt"><input type="radio" name="cat"> Sexual Health</label>
+          <label class="fopt"><input type="radio" name="cat"> Custom Blends</label>
+        </div>
+        <div class="fdiv"></div>
+        <div class="plbl">Price $</div>
+        <div class="prow"><input class="pinp" type="text" value="305"><input class="pinp" type="text" value="1900"></div>
+        <input type="range" min="0" max="2000" value="1200">
+        <div class="fdiv"></div>
+        <div class="ftitle">Stock <span class="fmin">−</span></div>
+        <div class="fopts" style="margin-bottom:16px;"><label class="fopt"><input type="radio" name="stk"> In Stock</label><label class="fopt"><input type="radio" name="stk"> Out of Stock</label></div>
+        <div class="fdiv"></div>
+        <div class="cf">Peptide Class <span>+</span></div>
+        <div class="cf">Formulation <span>+</span></div>
+        <div class="cf">Concentration <span>+</span></div>
+        <div class="cf">Brand <span>+</span></div>
+        <div class="cf" style="border:none;">Dosage Form <span>+</span></div>
+      </div>
+      <div>
+        <div class="phdr"><span style="font-size:13px;color:#6b7280;">Product Filters</span><select class="ssel"><option>Sort by popularity</option><option>Price: Low to High</option><option>Price: High to Low</option><option>Newest First</option></select></div>
+        <div class="pgrid" id="grid"></div>
+        <div class="pgs"><button class="pg on">1</button><button class="pg">2</button><button class="pg">3</button><button class="pg">4</button><button class="pg">5</button><button class="pg">›</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const P=[
+  {n:'BPC-157',    p:'$42.00',  s:'Save $14',st:'n', w:['3 mg','5 mg','10 mg'],ok:true},
+  {n:'BPC-157',    p:'$63.75',  s:'Save $21',st:'l', w:['10 mg','20 mg'],      ok:true},
+  {n:'BPC-157',    p:'$142.00', s:'Save $47',st:'v', w:['60 mg','100 mg'],     ok:true},
+  {n:'TB-500',     p:'$58.00',  s:'Save $19',st:'s', w:['5 mg','10 mg'],       ok:true},
+  {n:'GHK-CU',     p:'$36.00',  s:'Save $12',st:'n', w:['50 mg'],              ok:true},
+  {n:'Semaglutide',p:'$142.00', s:'Save $47',st:'l', w:['2 mg','4 mg'],        ok:true},
+  {n:'CJC-1295',   p:'$42.00',  s:'Save $14',st:'s', w:['2 mg','5 mg'],        ok:true},
+  {n:'Ipamorelin', p:'$38.00',  s:'Save $12',st:'n', w:['5 mg'],               ok:true},
+  {n:'PT-141',     p:'$63.75',  s:'Save $21',st:'u', w:['10 mg'],              ok:false},
+];
+const C={n:{c:'cn',x:'New Product'},l:{c:'cl',x:'Low Stock'},s:{c:'cs',x:'In Stock'},v:{c:'cv',x:'VIP Only'},u:{c:'cu',x:'Unavailable'}};
+const V=`<svg width="48" height="72" viewBox="0 0 48 72" fill="none"><rect x="14" y="0" width="20" height="8" rx="3" fill="#c8d8d6" opacity=".7"/><rect x="10" y="8" width="28" height="50" rx="4" fill="#d4ede8" opacity=".3" stroke="#c8d8d6" stroke-width="1.5"/><rect x="14" y="24" width="20" height="18" rx="2" fill="white" opacity=".6"/><text x="24" y="36" text-anchor="middle" font-size="7" fill="#0a0c0f" font-family="Helvetica Neue" font-weight="700">PATH</text><text x="24" y="44" text-anchor="middle" font-size="6" fill="#6b7280" font-family="Helvetica Neue">Peptides</text></svg>`;
+
+function rp(){
+  document.getElementById('grid').innerHTML=P.map(p=>{
+    const c=C[p.st];
+    return`<div class="pc"><div class="pimg">${V}<div class="chip ${c.c}">${c.x}</div></div><div class="pb"><div class="pn">${p.n}</div><div class="ppr"><span class="pp">${p.p}</span><span class="ps">${p.s}</span></div><div class="wl">Weight</div><select class="ws">${p.w.map(w=>`<option>${w}</option>`).join('')}</select><div class="qr"><span class="ql">Amount</span><div class="qc"><button class="qb" onclick="adj(this,-1)">−</button><input class="qi" type="text" value="0"><button class="qb" onclick="adj(this,1)">+</button></div></div><button class="bca"${!p.ok?' disabled':''} onclick="t('${p.n} added to cart.')">${p.ok?'Add to Cart':'Unavailable'}</button><button class="blm" onclick="t('${p.n} detail coming soon.')">Learn More</button></div></div>`;
+  }).join('');
+}
+
+function adj(b,d){const i=b.parentElement.querySelector('.qi');i.value=Math.max(0,(parseInt(i.value)||0)+d);}
+
+function t(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),3500);}
+
+function go(e){
+  if(e) e.preventDefault();
+  document.getElementById('login').style.display='none';
+  document.getElementById('portal').style.display='block';
+  show('dash');
+}
+
+function show(v){
+  document.querySelectorAll('.sv').forEach(x=>x.classList.remove('on'));
+  document.getElementById('s'+v).classList.add('on');
+  if(v==='shop') rp();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function ul(e){
+  const f=e.target.files[0];if(!f)return;
+  const u=URL.createObjectURL(f);
+  document.getElementById('lph').style.display='none';
+  const i=document.getElementById('ulogo');i.src=u;i.style.display='block';
+}
+</script>
+</body>
+</html>
